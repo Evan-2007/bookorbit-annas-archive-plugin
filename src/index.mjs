@@ -14,7 +14,7 @@
  *   - throw host.fail(code, message) for errors, never a custom Error class
  */
 
-import { searchBooks } from './lib/search.mjs';
+import { searchBooks, forgetSessions } from './lib/search.mjs';
 import { searchLibgen } from './lib/libgen.mjs';
 import { fastDownloadUrl, libgenDownloadUrl } from './lib/download.mjs';
 
@@ -92,6 +92,10 @@ export default {
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
+  },
+
+  forget() {
+    forgetSessions();
   },
 
   async resolveFile(release, config, host, signal) {

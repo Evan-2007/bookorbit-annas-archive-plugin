@@ -6,6 +6,19 @@ const USER_AGENT =
 const DEFAULT_FAST_DOMAINS_TO_TRY = 2;
 const MAX_FAST_DOMAINS_TO_TRY = 5;
 const REACHABLE_TIMEOUT_MS = 3000;
+const LOW_DOWNLOADS_LEFT = 5;
+
+function reportAllowance(body, host) {
+  const info = body?.account_fast_download_info;
+  const left = info?.downloads_left;
+  if (typeof left !== "number") return;
+  const perDay = info.downloads_per_day ?? "?";
+  if (left <= 0) {
+    host.logger?.warn(`Anna's Archive: no fast downloads left today (${perDay} a day). Downloads fall back to Library Genesis until the allowance resets.`);
+  } else if (left <= LOW_DOWNLOADS_LEFT) {
+    host.logger?.warn(`Anna's Archive: ${left} of ${perDay} fast downloads left today.`);
+  }
+}
 
 export async function fastDownloadUrl(md5, key, baseUrl, host, signal, serversToTry) {
   if (!key) return null;
@@ -31,6 +44,7 @@ export async function fastDownloadUrl(md5, key, baseUrl, host, signal, serversTo
       return null;
     }
     if (body?.error === "Invalid secret key") throw host.fail("unauthorized", "Anna's Archive rejected the key.");
+    if (index === 0) reportAllowance(body, host);
     return body?.download_url ?? null;
   };
 
